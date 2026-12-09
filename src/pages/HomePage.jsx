@@ -1,3 +1,4 @@
+
 import Hero from "../componentes/Hero"
 import HomeCards from "../componentes/HomeCards"
 import JobListings from "../componentes/JobListings"
@@ -10,8 +11,11 @@ const HomePage = () => {
         titulo="Become a React Dev"
         subtitulo="Find the React job that fits your skills"
       />
+
       <HomeCards />
+
       <JobListings isHome={true} />
+
       <ViewAllJobs />
     </>
   )

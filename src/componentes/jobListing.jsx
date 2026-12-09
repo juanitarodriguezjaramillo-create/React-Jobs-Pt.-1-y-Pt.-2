@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { HiLocationMarker } from 'react-icons/hi'
 import { Link } from 'react-router'
@@ -5,10 +6,14 @@ import { Link } from 'react-router'
 const JobListing = ({ job }) => {
   const [showFullDescription, setFullDescription] = useState(false)
 
-  let description = job.description
-  if (!showFullDescription) {
-    description = description.substring(0, 90) + "..."
-  }
+  // Evita errores si la descripción llega vacía o como null.
+  const fullDescription = job.description || ''
+
+  // Muestra solamente los primeros 90 caracteres.
+  const description = showFullDescription
+    ? fullDescription
+    : fullDescription.substring(0, 90) +
+      (fullDescription.length > 90 ? '...' : '')
 
   return (
     <div className="bg-white rounded-xl shadow-md relative">
@@ -20,12 +25,15 @@ const JobListing = ({ job }) => {
 
         <div className="mb-5">{description}</div>
 
-        <button
-          onClick={() => setFullDescription((prevState) => !prevState)}
-          className="text-indigo-500 mb-5 hover:text-indigo-600"
-        >
-          {showFullDescription ? "Menos" : "Leer Más"}
-        </button>
+        {fullDescription.length > 90 && (
+          <button
+            type="button"
+            onClick={() => setFullDescription((prevState) => !prevState)}
+            className="text-indigo-500 mb-5 hover:text-indigo-600"
+          >
+            {showFullDescription ? 'Leer menos' : 'Leer más'}
+          </button>
+        )}
 
         <h3 className="text-indigo-500 mb-2">{job.salary}</h3>
 
@@ -38,7 +46,7 @@ const JobListing = ({ job }) => {
           </div>
 
           <Link
-            to={'/jobs/' + job.id}
+            to={`/jobs/${job.id}`}
             className="h-[36px] bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg text-center text-sm"
           >
             Read More
