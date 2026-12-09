@@ -1,58 +1,65 @@
-import { useState, useEffect } from "react"
-import JobListing from "./JobListing"
-import Spinner from "./Spinner"
 
-const JobListings = ({ isHome = false }) => {
+import { useEffect, useState } from 'react'
+import { getJobs } from '../services/jobsApi'
+import JobListing from './JobListing'
+import Spinner from './Spinner'
+
+function JobListings() {
   const [jobs, setJobs] = useState([])
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    const apiUrl = isHome 
-                  ? '/api/jobs?_page=1&_per_page=3'
-                  : '/api/jobs?_page=1&_per_page=20'
-    const fetchJobs = async () => {
+    let active = true
+
+    async function loadJobs() {
       try {
-        const resultado = await fetch(apiUrl)
+        const data = await getJobs()
 
-        if (!resultado.ok) {
-          throw new Error(`Error ${resultado.status}`)
+        if (active) {
+          setJobs(data)
         }
-
-        const data = await resultado.json()
-        setJobs(data.data)
-      } catch (error) {
-        console.error("Error al obtener los trabajos:", error)
-        setError("No se pudieron cargar los trabajos")
+      } catch (err) {
+        if (active) {
+          setError(err.message)
+        }
       } finally {
-        setCargando(false)
+        if (active) {
+          setLoading(false)
+        }
       }
     }
 
-    fetchJobs()
+    loadJobs()
+
+    return () => {
+      active = false
+    }
   }, [])
 
-  const jobsMostrados = isHome ? jobs.slice(0, 3) : jobs
+  if (loading) {
+    return <Spinner loading={loading} />
+  }
+
+  if (error) {
+    return (
+      <p className="text-red-600 text-center my-4">
+        Error al cargar los empleos: {error}
+      </p>
+    )
+  }
 
   return (
-    <section className="bg-blue-50 px-4 py-10">
-      <div className="container-xl lg:container m-auto">
-        <h2 className="text-3xl font-bold text-indigo-500 mb-6 text-center">
-          {isHome ? "Recent Jobs" : "Browse Jobs"}
-        </h2>
-
-        {cargando ? (
-          <Spinner loading={cargando} />
-        ) : error ? (
-          <p className="text-center text-red-500">{error}</p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {jobsMostrados.map((job) => (
-              <JobListing key={job.id} job={job} />
-            ))}
-          </div>
-        )}
-      </div>
+    <section>
+      {jobs.length === 0 ? (
+        <p className="text-center my-4">
+          No hay empleos disponibles.
+        </p>
+      ) : (
+        jobs.map((job) => (
+          <JobListing key={job.id} job={job} />
+        ))
+      )}
     </section>
   )
 }
