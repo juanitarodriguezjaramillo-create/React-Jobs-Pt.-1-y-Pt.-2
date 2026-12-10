@@ -4,7 +4,7 @@ import { getJobs } from '../services/jobsApi'
 import JobListing from './JobListing'
 import Spinner from './Spinner'
 
-function JobListings() {
+function JobListings({ isHome = false }) {
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -14,14 +14,17 @@ function JobListings() {
 
     async function loadJobs() {
       try {
+        setLoading(true)
+        setError('')
+
         const data = await getJobs()
 
         if (active) {
-          setJobs(data)
+          setJobs(Array.isArray(data) ? data : [])
         }
       } catch (err) {
         if (active) {
-          setError(err.message)
+          setError(err.message || 'Error al cargar los empleos')
         }
       } finally {
         if (active) {
@@ -49,14 +52,16 @@ function JobListings() {
     )
   }
 
+  const displayedJobs = isHome ? jobs.slice(0, 3) : jobs
+
   return (
     <section>
-      {jobs.length === 0 ? (
+      {displayedJobs.length === 0 ? (
         <p className="text-center my-4">
           No hay empleos disponibles.
         </p>
       ) : (
-        jobs.map((job) => (
+        displayedJobs.map((job) => (
           <JobListing key={job.id} job={job} />
         ))
       )}

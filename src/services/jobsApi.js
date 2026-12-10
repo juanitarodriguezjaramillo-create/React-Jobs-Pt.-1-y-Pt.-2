@@ -1,51 +1,102 @@
+
 const API_URL = '/api/jobs'
 
 async function request(url, options = {}) {
   const response = await fetch(url, {
+    ...options,
     headers: {
-      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,
     },
-    ...options,
   })
 
   if (!response.ok) {
-    const message = await response.text()
-    throw new Error(message || `Error HTTP: ${response.status}`)
+    let message = `Error HTTP ${response.status}`
+
+    try {
+      const errorData = await response.json()
+
+      message =
+        errorData.message ||
+        errorData.title ||
+        errorData.error ||
+        message
+    } catch {
+      // Si la respuesta no es JSON, conservamos el error HTTP.
+    }
+
+    throw new Error(message)
   }
 
-  if (response.status === 204) {
+  if (
+    response.status === 204 ||
+    response.headers.get('content-length') === '0'
+  ) {
     return null
   }
 
-  return response.json()
+  const text = await response.text()
+
+  if (!text) {
+    return null
+  }
+
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
 }
 
+// Admite respuestas directas o envueltas en { data: ... }
+function unwrap(result) {
+  return result &&
+    typeof result === 'object' &&
+    !Array.isArray(result) &&
+    'data' in result
+      ? result.data
+      : result
+}
+
+// Obtener todos los empleos
 export async function getJobs() {
-  const result = await request(API_URL)
+  const result = unwrap(await request(API_URL))
 
-  // Admite tanto una lista como una respuesta paginada.
-  return Array.isArray(result) ? result : result.data ?? []
+  return Array.isArray(result) ? result : []
 }
 
+// Obtener un empleo por ID
 export async function getJob(id) {
-  return request(`${API_URL}/${id}`)
+  return unwrap(await request(`${API_URL}/${id}`))
 }
 
+// Crear un empleo
 export async function createJob(job) {
-  return request(API_URL, {
-    method: 'POST',
-    body: JSON.stringify(job),
-  })
+  const { id, ...jobWithoutId } = job
+
+  return unwrap(
+    await request(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(jobWithoutId),
+    })
+  )
 }
 
+// Actualizar un empleo
 export async function updateJob(id, job) {
-  return request(`${API_URL}/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(job),
-  })
+  return unwrap(
+    await request(`${API_URL}/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        ...job,
+        id: Number(id),
+      }),
+    })
+  )
 }
 
+// Eliminar un empleo
 export async function deleteJob(id) {
   return request(`${API_URL}/${id}`, {
     method: 'DELETE',
